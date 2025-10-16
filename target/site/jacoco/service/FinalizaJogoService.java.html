@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FinalizaJogoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">teste-unidade-2</a> &gt; <a href="index.source.html" class="el_package">service</a> &gt; <span class="el_source">FinalizaJogoService.java</span></div><h1>FinalizaJogoService.java</h1><pre class="source lang-java linenums">package service;
+
+import java.util.Calendar;
+import java.util.List;
+
+import br.com.valueprojects.mock_spring.model.FinalizaJogo;
+import br.com.valueprojects.mock_spring.model.Jogo;
+import br.com.valueprojects.mock_spring.model.Resultado;
+import br.com.valueprojects.mock_spring.model.Juiz;
+import br.com.valueprojects.mock_spring.model.Vencedor;
+import infra.JogoDao;
+import infra.VencedorDao;
+import infra.notificacao.Mensagem;
+// nota: uso nome totalmente qualificado no tipo generics p/ evitar erro de import
+import infra.notificacao.Notificador;
+
+public class FinalizaJogoService {
+
+    private final JogoDao jogoDao;
+    private final VencedorDao vencedorDao;
+    private final Notificador&lt;br.com.valueprojects.mock_spring.model.Participante&gt; notificador;
+
+    public FinalizaJogoService(JogoDao jogoDao,
+                               VencedorDao vencedorDao,
+<span class="fc" id="L25">                               Notificador&lt;br.com.valueprojects.mock_spring.model.Participante&gt; notificador) {</span>
+<span class="fc" id="L26">        this.jogoDao = jogoDao;</span>
+<span class="fc" id="L27">        this.vencedorDao = vencedorDao;</span>
+<span class="fc" id="L28">        this.notificador = notificador;</span>
+<span class="fc" id="L29">    }</span>
+
+    public void finalizaJogosDaSemana() {
+        // 1) Finaliza e persiste
+<span class="fc" id="L33">        new FinalizaJogo(jogoDao).finaliza();</span>
+
+        // 2) Busca finalizados, registra vencedor e 3) notifica
+<span class="fc" id="L36">        List&lt;Jogo&gt; finalizados = jogoDao.finalizados();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (Jogo jogo : finalizados) {</span>
+<span class="fc" id="L38">            br.com.valueprojects.mock_spring.model.Participante vencedor = determinarVencedor(jogo);</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">            if (vencedor != null) {</span>
+<span class="fc" id="L40">                double pontuacao = pontuacaoDo(vencedor, jogo);</span>
+
+<span class="fc" id="L42">                Vencedor registro = new Vencedor(jogo.getId(), vencedor, pontuacao, Calendar.getInstance());</span>
+<span class="fc" id="L43">                vencedorDao.registrar(registro);</span>
+
+<span class="fc" id="L45">                String corpo = &quot;Parabéns &quot; + vencedor.getNome() + &quot;! Você venceu o jogo: &quot; + jogo.getDescricao();</span>
+<span class="fc" id="L46">                notificador.enviar(vencedor, new Mensagem(&quot;Vitória no jogo&quot;, corpo));</span>
+            }
+<span class="fc" id="L48">        }</span>
+<span class="fc" id="L49">    }</span>
+
+    private br.com.valueprojects.mock_spring.model.Participante determinarVencedor(Jogo jogo) {
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if (jogo.getResultados().isEmpty()) return null;</span>
+<span class="fc" id="L53">        Juiz juiz = new Juiz();</span>
+<span class="fc" id="L54">        juiz.julga(jogo);</span>
+<span class="fc" id="L55">        double maior = juiz.getPrimeiroColocado();</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        for (Resultado r : jogo.getResultados()) {</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">            if (r.getMetrica() == maior) return r.getParticipante();</span>
+<span class="nc" id="L58">        }</span>
+<span class="nc" id="L59">        return null;</span>
+    }
+
+    private double pontuacaoDo(br.com.valueprojects.mock_spring.model.Participante p, Jogo jogo) {
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        for (Resultado r : jogo.getResultados()) {</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">            if (r.getParticipante().equals(p)) return r.getMetrica();</span>
+<span class="nc" id="L65">        }</span>
+<span class="nc" id="L66">        return 0.0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
